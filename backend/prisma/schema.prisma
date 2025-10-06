@@ -1,0 +1,95 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model CustomerMaster {
+  customerId    String @id @default(cuid()) @map("CustomerId")
+  customerName  String @map("CustomerName") @db.NVarChar(255)
+  address       String @map("Address") @db.NVarChar(500)
+  state         String @map("State") @db.NVarChar(100)
+  city          String @map("City") @db.NVarChar(100)
+  phoneNumber   String @map("PhoneNumber") @db.NVarChar(20)
+  creditLimit   Decimal @map("CreditLimit") @db.Decimal(18, 2)
+  creditAmount  Decimal @map("CreditAmount") @db.Decimal(18, 2) @default(0)
+  createdAt     DateTime @default(now()) @map("CreatedAt")
+  updatedAt     DateTime @updatedAt @map("UpdatedAt")
+  
+  // Relations
+  bills         BillHeader[]
+  
+  @@map("CustomerMaster")
+  @@index([customerName])
+}
+
+model ItemMaster {
+  itemId      String @id @default(cuid()) @map("ItemId")
+  itemCode    String @unique @map("ItemCode") @db.NVarChar(50)
+  itemName    String @map("ItemName") @db.NVarChar(255)
+  stock       Int @map("Stock") @default(0)
+  gstPercent  Decimal @map("GSTPercent") @db.Decimal(5, 2)
+  rate        Decimal @map("Rate") @db.Decimal(18, 2)
+  createdAt   DateTime @default(now()) @map("CreatedAt")
+  updatedAt   DateTime @updatedAt @map("UpdatedAt")
+  
+  // Relations
+  billDetails BillDetail[]
+  
+  @@map("ItemMaster")
+  @@index([itemCode])
+  @@index([itemName])
+}
+
+model BillHeader {
+  billId         String @id @default(cuid()) @map("BillId")
+  customerId     String @map("CustomerId")
+  billNumber     String @unique @map("BillNumber") @db.NVarChar(20)
+  billDate       DateTime @map("BillDate") @db.Date
+  paymentType    String @map("PaymentType") @db.NVarChar(10) 
+  totalGSTValue  Decimal @map("TotalGSTValue") @db.Decimal(18, 2) @default(0)
+  totalValue     Decimal @map("TotalValue") @db.Decimal(18, 2) @default(0)
+  totalAmount    Decimal @map("TotalAmount") @db.Decimal(18, 2) @default(0)
+  createdAt      DateTime @default(now()) @map("CreatedAt")
+  updatedAt      DateTime @updatedAt @map("UpdatedAt")
+  
+  // Relations
+  customer       CustomerMaster @relation(fields: [customerId], references: [customerId], onDelete: Cascade)
+  billDetails    BillDetail[]
+  
+  @@map("BillHeader")
+  @@index([billNumber])
+  @@index([billDate])
+  @@index([customerId])
+}
+
+model BillDetail {
+  billDetailId  String @id @default(cuid()) @map("BillDetailId")
+  billId        String @map("BillId")
+  itemId        String @map("ItemId")
+  itemCode      String @map("ItemCode") @db.NVarChar(50)
+  rate          Decimal @map("Rate") @db.Decimal(18, 2)
+  quantity      Int @map("Quantity")
+  value         Decimal @map("Value") @db.Decimal(18, 2)
+  gstPercent    Decimal @map("GSTPercent") @db.Decimal(5, 2)
+  gstValue      Decimal @map("GSTValue") @db.Decimal(18, 2)
+  totalValue    Decimal @map("TotalValue") @db.Decimal(18, 2)
+  createdAt     DateTime @default(now()) @map("CreatedAt")
+  updatedAt     DateTime @updatedAt @map("UpdatedAt")
+  
+  // Relations
+  billHeader    BillHeader @relation(fields: [billId], references: [billId], onDelete: Cascade)
+  item          ItemMaster @relation(fields: [itemId], references: [itemId], onDelete: NoAction)
+  
+  @@map("BillDetail")
+  @@index([billId])
+  @@index([itemId])
+}
+
+
